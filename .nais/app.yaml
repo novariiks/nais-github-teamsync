@@ -32,7 +32,7 @@ spec:
     - name: GITHUB_IDENTITY_PROVIDER
       value: organization-saml
     - name: GITHUB_APP_ID
-      value: "6148027"
+      value: "6148027" # Nais GitHub teamsync (POC)
     - name: GITHUB_APP_PRIVATE_KEY_FILE
       value: /run/secrets/github-app/private-key.pem
     - name: LISTEN_ADDRESS
