@@ -25,7 +25,7 @@ spec:
     limits:
       memory: 128Mi
   envFrom:
-    # Create this NAIS Config in team nais / prod-gcp with:
+    # Create this NAIS Config in team flais / test with:
     # NAIS_API_URL=https://console.novari.cloud.nais.io/graphql
     # GITHUB_ORG=novariiks-test
     # GITHUB_APP_ID=<your-app-id>
