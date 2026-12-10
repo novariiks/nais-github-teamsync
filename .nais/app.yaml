@@ -26,8 +26,8 @@ spec:
       memory: 128Mi
   envFrom:
     # Create this NAIS Config in team nais / prod-gcp with:
-    # NAIS_API_URL=https://console.nav.cloud.nais.io/graphql
-    # GITHUB_ORG=navikt
+    # NAIS_API_URL=https://console.novari.cloud.nais.io/graphql
+    # GITHUB_ORG=novariiks-test
     # GITHUB_APP_ID=<your-app-id>
     # GITHUB_APP_PRIVATE_KEY_FILE=/run/secrets/github-app/private-key.pem
     # LISTEN_ADDRESS=0.0.0.0:3105
@@ -45,4 +45,4 @@ spec:
     outbound:
       external:
         - host: api.github.com
-        - host: console.nav.cloud.nais.io
+        - host: console.novari.cloud.nais.io
