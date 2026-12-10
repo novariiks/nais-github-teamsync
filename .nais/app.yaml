@@ -3,7 +3,8 @@ kind: Application
 metadata:
   name: nais-github-teamsync
 spec:
-  # Manual releases supply an image; configuration-only deploys retain it.
+  # github-teamsync v0.3.0: https://github.com/nais/github-teamsync/releases
+  image: europe-north1-docker.pkg.dev/nais-io/nais/images/github-teamsync:2026-11-18-150834-df0546f@sha256:8a8b97c247861fdb687d17756fd1582bbe756e1b4a9d7897d37e3441e81c31ad
   port: 3105
   replicas:
     min: 1
