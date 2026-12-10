@@ -18,15 +18,18 @@ Create a GitHub App in `novariiks-test` with only **Organization permissions →
 Members: Read and write**, and with webhooks disabled. Install it on the
 organization and generate a private key.
 
+### Configuration
+
+All non-secret settings, including `DRY_RUN`, are set with `env` in the
+[manifest](.nais/app.yaml), so changes are reviewed and versioned. Do not set
+these variables in Nais Console: the manifest's `env` takes precedence, so a
+Console value would be silently ignored.
+
 ### Nais Console
 
-In team `flais`, environment `test`:
-
-- **Config `nais-github-teamsync`**: set the environment variables listed in the
-  manifest, starting with `DRY_RUN=true`. Add `LOG_LEVEL=debug` to log every
-  GitHub write while testing.
-- **Secret `nais-github-teamsync-github-app`**: store the GitHub App's PEM private
-  key as `private-key.pem`.
+In team `flais`, environment `test`, create **Secret
+`nais-github-teamsync-github-app`** and store the GitHub App's PEM private key
+as `private-key.pem`. This is the only value kept outside the repository.
 
 Authorize this repository to deploy for team `flais`. Bind the application to a
 Nais API service account with read access to the full team inventory, deletion
@@ -52,11 +55,17 @@ image from the [upstream releases](https://github.com/nais/github-teamsync/relea
 pinned by digest. Both paths preview the manifest, then deploy and wait for
 readiness.
 
-Review the dry-run logs before setting `DRY_RUN=false` in the Config:
+The application starts in dry-run mode and logs proposed GitHub writes without
+applying them. Review the dry-run logs before enabling writes:
 
 - The inventory contains every Nais team. A filtered inventory causes deletions.
 - Every Nais member resolves to a GitHub login.
 - The planned team and membership changes are expected.
+
+Enable writes by setting `DRY_RUN` to `"false"` in a pull request; merging
+deploys the change. To stop writes quickly, delete the application in Nais
+Console. Then revert the change and run the workflow manually with the image,
+since a push-triggered deploy has no deployed image to retain.
 
 Every direct child of `nais-teams` belongs to this service. Children missing
 from the Nais inventory are deleted after a successful full sync. The
