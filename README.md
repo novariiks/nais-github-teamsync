@@ -48,12 +48,15 @@ only membership authority for those teams.
 
 ## Deploy
 
-Pushes to `main` deploy application configuration without an image override,
-retaining the currently deployed image. For the first deployment or an image
-upgrade, run **Deploy GitHub team sync** manually in GitHub Actions with an
-image from the [upstream releases](https://github.com/nais/github-teamsync/releases),
-pinned by digest. Both paths preview the manifest, then deploy and wait for
-readiness.
+Pushes to `main` deploy the [manifest](.nais/app.yaml) as-is, including the
+image it pins by tag and digest. The workflow previews the manifest, then
+deploys and waits for readiness. Run **Deploy GitHub team sync** manually in
+GitHub Actions to redeploy without a change.
+
+To upgrade, copy the image reference from the
+[upstream releases](https://github.com/nais/github-teamsync/releases) into
+`spec.image` in a pull request, keeping both the tag and the digest. Dependabot
+does not update the image.
 
 The application starts in dry-run mode and logs proposed GitHub writes without
 applying them. Review the dry-run logs before enabling writes:
@@ -64,8 +67,8 @@ applying them. Review the dry-run logs before enabling writes:
 
 Enable writes by setting `DRY_RUN` to `"false"` in a pull request; merging
 deploys the change. To stop writes quickly, delete the application in Nais
-Console. Then revert the change and run the workflow manually with the image,
-since a push-triggered deploy has no deployed image to retain.
+Console, then revert the change; merging the revert redeploys the application
+in dry-run mode.
 
 Every direct child of `nais-teams` belongs to this service. Children missing
 from the Nais inventory are deleted after a successful full sync. The
