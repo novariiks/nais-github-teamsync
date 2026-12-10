@@ -19,23 +19,6 @@ Nais API service account with access to the full team inventory and member email
 (after the first deployment if needed). Nais injects the rotating workload token;
 do not store it in configuration or secrets.
 
-## Webhooks
-
-Set `WEBHOOK_SOURCE=https://console.<tenant>.cloud.nais.io/cloudevents` in Config
-`nais-github-teamsync`. Create Secret `nais-github-teamsync-webhook` with
-`WEBHOOK_SECRET`, containing the signing secret shared with Nais API.
-The source must match the sender's CloudEvents source exactly, not the receiver URL.
-
-Create a webhook in Nais Console with the URL `https://nais-teamsync.intern.nav.no/webhooks/nais`,
-the same signing secret, and these event types:
-
-```text
-io.nais.team.member.added, io.nais.team.member.removed, io.nais.team.updated
-```
-
-Confirm that the API's delivery worker can reach the `.intern.nav.no` ingress.
-Expose only `/webhooks/nais`; keep health and metrics internal.
-
 ## Deploy
 
 Pushes to `main` deploy application configuration without an image override,
