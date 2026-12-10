@@ -1,53 +1,79 @@
 # Nais GitHub team sync deployment
 
-Deploys [nais/github-teamsync](https://github.com/nais/github-teamsync) for
-`navikt` in team `nais`, environment `prod-gcp`. This repository owns the
+Deploys [nais/github-teamsync](https://github.com/nais/github-teamsync) for the
+`novariiks-test` GitHub organization in Nais team `flais`, environment `test`,
+on the `novari` tenant. This repository owns the
 [application manifest](.nais/app.yaml) and
 [deployment workflow](.github/workflows/deploy.yaml), not the application image.
 
+The service polls the Nais API and mirrors Nais teams and their direct members
+to closed GitHub teams under the `nais-teams` parent team, which it creates if
+missing. Webhooks are not enabled.
+
 ## Setup
 
-Create these resources in Nais Console:
+### GitHub App
 
-- **Config `nais-github-teamsync`**: set the environment variables listed in the
-  manifest, starting with `DRY_RUN=true`.
-- **Secret `nais-github-teamsync-github-app`**: store the GitHub App's PEM private
-  key as `private-key.pem`.
+Create a GitHub App in `novariiks-test` with only **Organization permissions →
+Members: Read and write**, and with webhooks disabled. Install it on the
+organization and generate a private key.
 
-Authorize this repository to deploy for team `nais`. Bind the application to a
-Nais API service account with access to the full team inventory and member emails
-(after the first deployment if needed). Nais injects the rotating workload token;
-do not store it in configuration or secrets.
+### Configuration
 
-## Webhooks
+All non-secret settings, including `DRY_RUN`, are set with `env` in the
+[manifest](.nais/app.yaml), so changes are reviewed and versioned. Do not set
+these variables in Nais Console: the manifest's `env` takes precedence, so a
+Console value would be silently ignored.
 
-Set `WEBHOOK_SOURCE=https://console.<tenant>.cloud.nais.io/cloudevents` in Config
-`nais-github-teamsync`. Create Secret `nais-github-teamsync-webhook` with
-`WEBHOOK_SECRET`, containing the signing secret shared with Nais API.
-The source must match the sender's CloudEvents source exactly, not the receiver URL.
+### Nais Console
 
-Create a webhook in Nais Console with the URL `https://nais-teamsync.intern.nav.no/webhooks/nais`,
-the same signing secret, and these event types:
+In team `flais`, environment `test`, create **Secret
+`nais-github-teamsync-github-app`** and store the GitHub App's PEM private key
+as `private-key.pem`. This is the only value kept outside the repository.
 
-```text
-io.nais.team.member.added, io.nais.team.member.removed, io.nais.team.updated
-```
+Authorize this repository to deploy for team `flais`. Bind the application to a
+Nais API service account with read access to the full team inventory, deletion
+status and member emails (after the first deployment if needed). Nais injects
+the rotating workload token; do not store it in configuration or secrets.
 
-Confirm that the API's delivery worker can reach the `.intern.nav.no` ingress.
-Expose only `/webhooks/nais`; keep health and metrics internal.
+### Identities
+
+`novariiks-test` uses organization SAML and SCIM with Entra ID. The service maps
+a Nais member to a GitHub user only when the user's SAML NameID equals their
+Nais member email. Users without a linked SAML identity are skipped, so make
+sure test users have signed in through SSO at least once.
+
+Do not map Entra groups to teams under `nais-teams`: this service must be the
+only membership authority for those teams.
 
 ## Deploy
 
 Pushes to `main` deploy application configuration without an image override,
 retaining the currently deployed image. For the first deployment or an image
-upgrade, run **Deploy GitHub team sync** manually in GitHub Actions with a
-published upstream image reference, preferably pinned by digest. Both paths
-preview the manifest, then deploy and wait for readiness.
+upgrade, run **Deploy GitHub team sync** manually in GitHub Actions with an
+image from the [upstream releases](https://github.com/nais/github-teamsync/releases),
+pinned by digest. Both paths preview the manifest, then deploy and wait for
+readiness.
 
-Review dry-run logs and identity mappings before setting `DRY_RUN=false` in Nais
-Config: synchronization can remove memberships and delete managed teams.
-The application runs as one replica with `Recreate` to avoid overlapping syncs.
+The application starts in dry-run mode and logs proposed GitHub writes without
+applying them. Review the dry-run logs before enabling writes:
 
-See the [upstream documentation](https://github.com/nais/github-teamsync#readme)
-for GitHub App permissions, identity providers, and synchronization behavior, and
-the [Nais documentation](https://docs.nais.io/) for platform configuration.
+- The inventory contains every Nais team. A filtered inventory causes deletions.
+- Every Nais member resolves to a GitHub login.
+- The planned team and membership changes are expected.
+
+Enable writes by setting `DRY_RUN` to `"false"` in a pull request; merging
+deploys the change. To stop writes quickly, delete the application in Nais
+Console. Then revert the change and run the workflow manually with the image,
+since a push-triggered deploy has no deployed image to retain.
+
+Every direct child of `nais-teams` belongs to this service. Children missing
+from the Nais inventory are deleted after a successful full sync. The
+application runs as one replica with `Recreate` to avoid overlapping syncs.
+
+Dependabot keeps the action versions and
+[Actions lockfile](.github/workflows/actions.lock) up to date.
+
+See the [upstream operations guide](https://github.com/nais/github-teamsync/blob/main/docs/OPERATIONS.md)
+for configuration, identity providers and synchronization behavior, and the
+[Nais documentation](https://docs.nais.io/) for platform configuration.

@@ -5,8 +5,6 @@ metadata:
 spec:
   # Manual releases supply an image; configuration-only deploys retain it.
   port: 3105
-  ingresses:
-    - https://nais-teamsync.intern.nav.no/webhooks/nais
   replicas:
     min: 1
     max: 1
@@ -26,18 +24,25 @@ spec:
       memory: 64Mi
     limits:
       memory: 128Mi
-  envFrom:
-    # Create this NAIS Config in team nais / prod-gcp with:
-    # NAIS_API_URL=https://console.nav.cloud.nais.io/graphql
-    # GITHUB_ORG=navikt
-    # GITHUB_APP_ID=<your-app-id>
-    # GITHUB_APP_PRIVATE_KEY_FILE=/run/secrets/github-app/private-key.pem
-    # LISTEN_ADDRESS=0.0.0.0:3105
-    # DRY_RUN=true
-    # WEBHOOK_SOURCE=https://console.nav.cloud.nais.io/cloudevents
-    # Add identity-provider settings and optional tuning here as needed.
-    - configmap: nais-github-teamsync
-    - secret: nais-github-teamsync-webhook
+  env:
+    - name: NAIS_API_URL
+      value: https://console.novari.cloud.nais.io/graphql
+    - name: GITHUB_ORG
+      value: novariiks-test
+    - name: GITHUB_IDENTITY_PROVIDER
+      value: organization-saml
+    - name: GITHUB_APP_ID
+      value: "6148027" # Nais GitHub teamsync (POC)
+    - name: GITHUB_APP_PRIVATE_KEY_FILE
+      value: /run/secrets/github-app/private-key.pem
+    - name: LISTEN_ADDRESS
+      value: 0.0.0.0:3105
+    - name: LOG_LEVEL
+      value: debug
+    # Log proposed GitHub writes without applying them. Set to "false" in a
+    # reviewed PR once the dry-run output looks correct.
+    - name: DRY_RUN
+      value: "true"
   filesFrom:
     # Create this NAIS Secret with a private-key.pem key.
     - secret: nais-github-teamsync-github-app
@@ -49,4 +54,4 @@ spec:
     outbound:
       external:
         - host: api.github.com
-        - host: console.nav.cloud.nais.io
+        - host: console.novari.cloud.nais.io

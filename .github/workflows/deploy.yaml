@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nais-github-teamsync-prod-gcp
+  group: nais-github-teamsync-test
   cancel-in-progress: false
 
 jobs:
@@ -24,11 +24,11 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v7
-      - uses: nais/setup@v1
+      - uses: actions/checkout@v7.0.1
+      - uses: nais/setup@v1.0.4
         with:
-          team: nais
-          environment: prod-gcp
+          team: flais
+          environment: test
       - name: Preview application
         env:
           IMAGE: ${{ inputs.image }}
