@@ -4,11 +4,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      image:
-        description: Published github-teamsync image reference (prefer a sha256 digest)
-        type: string
-        required: true
 
 permissions:
   contents: read
@@ -30,20 +25,6 @@ jobs:
           team: flais
           environment: test
       - name: Preview application
-        env:
-          IMAGE: ${{ inputs.image }}
-        run: |
-          args=()
-          if [[ -n "$IMAGE" ]]; then
-            args+=(--set "spec.image=$IMAGE")
-          fi
-          nais apply .nais/app.yaml "${args[@]}" --dry-run
+        run: nais apply .nais/app.yaml --dry-run
       - name: Deploy application
-        env:
-          IMAGE: ${{ inputs.image }}
-        run: |
-          args=()
-          if [[ -n "$IMAGE" ]]; then
-            args+=(--set "spec.image=$IMAGE")
-          fi
-          nais apply .nais/app.yaml "${args[@]}" --wait
+        run: nais apply .nais/app.yaml --wait
