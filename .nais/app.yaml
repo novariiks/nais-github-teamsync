@@ -40,10 +40,9 @@ spec:
       value: 0.0.0.0:3105
     - name: LOG_LEVEL
       value: debug
-    # Log proposed GitHub writes without applying them. Set to "false" in a
-    # reviewed PR once the dry-run output looks correct.
+    # Set to "true" to log proposed GitHub writes without applying them.
     - name: DRY_RUN
-      value: "true"
+      value: "false"
   filesFrom:
     # Create this NAIS Secret with a private-key.pem key.
     - secret: nais-github-teamsync-github-app
