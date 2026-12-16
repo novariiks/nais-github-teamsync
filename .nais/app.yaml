@@ -6,6 +6,9 @@ spec:
   # github-teamsync v0.3.0: https://github.com/nais/github-teamsync/releases
   image: europe-north1-docker.pkg.dev/nais-io/nais/images/github-teamsync:2026-11-18-150834-df0546f@sha256:8a8b97c247861fdb687d17756fd1582bbe756e1b4a9d7897d37e3441e81c31ad
   port: 3105
+  # Expose only the webhook receiver; health and metrics stay internal.
+  ingresses:
+    - https://nais-github-teamsync.test.novari.cloud.nais.io/webhooks/nais
   replicas:
     min: 1
     max: 1
@@ -43,6 +46,13 @@ spec:
     # Set to "true" to log proposed GitHub writes without applying them.
     - name: DRY_RUN
       value: "false"
+    # Must match the sender's CloudEvents source exactly, not the receiver URL.
+    - name: WEBHOOK_SOURCE
+      value: https://console.novari.cloud.nais.io/cloudevents
+  envFrom:
+    # Create this Nais Secret with WEBHOOK_SECRET, the signing secret shared
+    # with the Nais Console webhook.
+    - secret: nais-github-teamsync-webhook
   filesFrom:
     # Create this NAIS Secret with a private-key.pem key.
     - secret: nais-github-teamsync-github-app
