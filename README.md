@@ -8,7 +8,8 @@ on the `novari` tenant. This repository owns the
 
 The service polls the Nais API and mirrors Nais teams and their direct members
 to closed GitHub teams under the `nais-teams` parent team, which it creates if
-missing. Webhooks are not enabled.
+missing. A [Nais webhook](#webhook) triggers an immediate sync of a team when
+its members or details change.
 
 ## Setup
 
@@ -27,9 +28,14 @@ Console value would be silently ignored.
 
 ### Nais Console
 
-In team `flais`, environment `test`, create **Secret
-`nais-github-teamsync-github-app`** and store the GitHub App's PEM private key
-as `private-key.pem`. This is the only value kept outside the repository.
+In team `flais`, environment `test`, create these Secrets. They are the only
+values kept outside the repository.
+
+- **`nais-github-teamsync-github-app`**: the GitHub App's PEM private key as
+  `private-key.pem`.
+- **`nais-github-teamsync-webhook`**: `WEBHOOK_SECRET`, the signing secret
+  shared with the [webhook](#webhook). Create it before deploying; the
+  application does not start without it.
 
 Authorize this repository to deploy for team `flais`. Bind the application to a
 Nais API service account with read access to the full team inventory, deletion
@@ -45,6 +51,27 @@ sure test users have signed in through SSO at least once.
 
 Do not map Entra groups to teams under `nais-teams`: this service must be the
 only membership authority for those teams.
+
+### Webhook
+
+Create the webhook in Nais Console under the team's **Team Settings →
+Webhooks**, after the application is deployed:
+
+- **URL**: `https://nais-github-teamsync.test.novari.cloud.nais.io/webhooks/nais`
+- **Signing secret**: the same value as `WEBHOOK_SECRET`
+- **Event sources**: all teams
+- **Event types**: `io.nais.team.member.added`, `io.nais.team.member.removed`
+  and `io.nais.team.updated`
+
+`WEBHOOK_SOURCE` in the manifest must match the sender's CloudEvents source
+exactly. The ingress exposes only `/webhooks/nais`; health and metrics stay
+internal.
+
+A webhook only queues a fresh sync of one team; it never deletes anything.
+Nais has no events for team creation or deletion, so those changes wait for the
+next poll. Polling also recovers missed deliveries. In the delivery history,
+`202` means queued, `401` a wrong signing secret and `403` an unexpected source.
+Repeated failed deliveries can disable the webhook.
 
 ## Deploy
 
